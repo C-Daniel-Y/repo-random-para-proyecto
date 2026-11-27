@@ -13,7 +13,7 @@
 .corte h2 { font-size:1.05rem; font-weight:700; color:#193d56; margin:.15rem 0 .75rem; }
 .corte h2:not(:first-child) { margin-top:1.4rem; }
 .campos,.resumen { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); gap:1rem; }
-.corte .selector-ficha { max-width:43rem; }
+.selector-ficha select { width:100%; }
 .corte button,.corte .acciones a,.volver { border:1px solid #a9bbc8; border-radius:.45rem; background:white; padding:.5rem .9rem; width:fit-content; color:#144e75; font-size:.84rem; font-weight:600; cursor:pointer; transition:all .15s ease; }
 .corte button:hover,.corte .acciones a:hover { background:#f1f5f9; border-color:#0F4C81; }
 .corte button.primario,.volver { background:#0F4C81; color:white; border-color:#0F4C81; }
@@ -123,7 +123,6 @@
 }
 
 
-.volver-pendientes { width:fit-content; }
 
 .bandeja-resumen { display:flex; align-items:center; justify-content:space-between; gap:1rem; list-style:none; }
 .bandeja-resumen::-webkit-details-marker { display:none; }
@@ -141,3 +140,10 @@
 .leyenda-avance { display:grid; justify-items:center; gap:.15rem; }
 .leyenda-avance li { display:flex; align-items:center; gap:.25rem; font-size:.75rem; text-align:center; }
 .punto-estado { width:.85rem; height:.6rem; flex:none; background:currentColor; }
+
+.bitacora .tabla-bitacora { min-width:45rem; }
+.bitacora :is(th,td) { text-align:left; }
+.tabla-bitacora > tbody > tr > td:last-child { width:40%; overflow-wrap:anywhere; }
+.bitacora .detalle-bitacora { margin-top:.65rem; table-layout:fixed; }
+.bitacora .detalle-bitacora :is(th,td) { font-size:.8rem; overflow-wrap:anywhere; padding:.4rem; }
+.paginas-bitacora { display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:.8rem; margin-top:1rem; font-size:.85rem; }

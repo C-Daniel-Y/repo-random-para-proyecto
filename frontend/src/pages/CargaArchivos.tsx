@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { api } from '../api';
 import Corte from '../components/Corte';
 import { numero, porcentaje, type Archivo } from '../data/indicadores';
@@ -20,7 +20,6 @@ export default function CargaArchivos() {
     {(datos, periodo, recargar) => <><Carga key={periodo + serieInicial} periodo={periodo} serieInicial={serieInicial}
       terminado={msg => { setMensaje(msg); recargar(); }} />
       {mensaje && <p role="status">{mensaje}</p>}
-      <Link className="accion-pendiente volver-pendientes" to={`/dashboard?periodo=${periodo}`}>Volver a pendientes</Link>
       <Historial archivos={datos.archivos.filter(a => a.corte_id === periodo)} /></>}
   </Corte>;
 }

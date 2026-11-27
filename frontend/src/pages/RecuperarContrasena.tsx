@@ -40,7 +40,7 @@ export default function RecuperarContrasena() {
     if (!rut.trim()) {
       newErrors.rut = 'Debe ingresar su RUT institucional.';
     } else if (!validarRut(rut)) {
-      newErrors.rut = 'El RUT ingresado no es válido según el algoritmo Módulo 11.';
+      newErrors.rut = 'Revisa el RUT y su dígito verificador.';
     }
 
     if (!email.trim()) {

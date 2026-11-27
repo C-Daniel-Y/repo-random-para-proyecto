@@ -14,6 +14,25 @@
 .text-\[10px\] { font-size: .625rem; }
 .text-\[11px\] { font-size: .6875rem; }
 
+.estado-cuenta {
+  position:relative; display:flex; align-items:center; justify-content:space-between; gap:1rem;
+  padding:.65rem .8rem; background:var(--suave); border:1px solid var(--borde); border-radius:.5rem; cursor:pointer;
+}
+.interruptor-cuenta {
+  display:flex; align-items:center; flex:none; width:2.75rem; height:1.5rem; padding:.1875rem;
+  border-radius:1rem; background:#64748b; transition:background-color .16s;
+}
+.interruptor-cuenta::before {
+  content:""; width:1.125rem; height:1.125rem; border-radius:50%; background:white;
+  box-shadow:0 1px 3px #0004; transition:transform .16s;
+}
+.estado-cuenta input:checked + .interruptor-cuenta { background:#047857; }
+.estado-cuenta input:checked + .interruptor-cuenta::before { transform:translateX(1.25rem); }
+.estado-cuenta input:focus-visible + .interruptor-cuenta { outline:2px solid var(--enlace); outline-offset:3px; }
+@media (prefers-reduced-motion: reduce) {
+  .interruptor-cuenta, .interruptor-cuenta::before { transition:none; }
+}
+
 .boton-apariencia {
   display: grid;
   place-items: center;

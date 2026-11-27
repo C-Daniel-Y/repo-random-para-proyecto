@@ -70,7 +70,7 @@ export default function AdministracionUsuarios() {
     }
 
     if (!isRutValid) {
-      setFormError('El RUT ingresado no es válido según el algoritmo Módulo 11.');
+      setFormError('Revisa el RUT y su dígito verificador.');
       return;
     }
 
@@ -157,7 +157,7 @@ export default function AdministracionUsuarios() {
             Administración de Usuarios y Roles · Prototipo EVA2
           </h1>
           <p className="text-sm text-slate-500">
-            Control de accesos institucionales, validación de RUT (Módulo 11) y perfiles del CESFAM.
+            Control de accesos institucionales, validación de RUT y perfiles del CESFAM.
           </p>
         </div>
 
@@ -299,7 +299,7 @@ export default function AdministracionUsuarios() {
       {/* Modal Creación / Edición */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 animate-fade-in">
-          <div className="w-full max-w-lg rounded-xl bg-white shadow-2xl border border-slate-200 overflow-hidden">
+          <div className="w-full max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-xl bg-white shadow-2xl border border-slate-200">
             <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4 bg-slate-50">
               <div className="flex items-center gap-2">
                 <UserPlus className="h-5 w-5 text-[#0F4C81]" />
@@ -323,7 +323,7 @@ export default function AdministracionUsuarios() {
                 </div>
               )}
 
-              {/* RUT con Módulo 11 */}
+              {/* RUT */}
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   RUT *
@@ -352,7 +352,7 @@ export default function AdministracionUsuarios() {
                   <div className="absolute right-3 top-2.5">
                     {rutTouched && formRut && (
                       isRutValid ? (
-                        <span title="RUT Válido (Módulo 11)">
+                        <span title="RUT válido">
                           <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                         </span>
                       ) : (
@@ -366,7 +366,7 @@ export default function AdministracionUsuarios() {
                 {rutTouched && formRut && (
                   <p className={`mt-1 text-[11px] font-medium ${isRutValid ? 'text-emerald-700' : 'text-red-600'}`}>
                     {isRutValid
-                      ? '✓ Dígito verificador válido según algoritmo Módulo 11.'
+                      ? '✓ Dígito verificador válido.'
                       : '✗ RUT inválido. Verifique el dígito verificador y el formato.'}
                   </p>
                 )}
@@ -426,26 +426,15 @@ export default function AdministracionUsuarios() {
                 </select>
               </div>
 
-              {/* Estado Activo */}
-              <div className="flex items-center justify-between rounded-lg bg-slate-50 p-3 border border-slate-200">
-                <div>
-                  <span className="block text-xs font-semibold text-slate-800">
-                    Estado de la Cuenta
-                  </span>
-                  <span className="block text-[11px] text-slate-500">
-                    {formActivo ? 'Habilitado para iniciar sesión' : 'Bloqueado por seguridad'}
-                  </span>
-                </div>
-                <label className="relative inline-flex items-center cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={formActivo}
-                    onChange={(e) => setFormActivo(e.target.checked)}
-                    className="sr-only peer"
-                  />
-                  <div className="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:width-5 after:transition-all peer-checked:bg-emerald-600"></div>
-                </label>
-              </div>
+              <label className="estado-cuenta">
+                <span>
+                  <span id="etiqueta-estado" className="block text-xs font-semibold text-slate-800">Estado de la cuenta</span>
+                  <span className="block text-xs text-slate-500">{formActivo ? 'Activa' : 'Inactiva'}</span>
+                </span>
+                <input className="sr-only" type="checkbox" role="switch" aria-labelledby="etiqueta-estado"
+                  checked={formActivo} onChange={e => setFormActivo(e.target.checked)} />
+                <span className="interruptor-cuenta" aria-hidden="true" />
+              </label>
 
               {/* Botones */}
               <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">

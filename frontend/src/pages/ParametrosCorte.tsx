@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import Corte from '../components/Corte';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { enviar } from '../api';
 import { numero, porcentaje, type Indicador } from '../data/indicadores';
 
@@ -14,7 +14,7 @@ export default function ParametrosCorte() {
       return <><label className="selector-ficha">Indicador<select value={ficha.codigo} onChange={e => { setCodigo(e.target.value); setMensaje(''); }}>
         {datos.filas.map(f => <option key={f.codigo} value={f.codigo}>{f.codigo} · {f.nombre}</option>)}</select></label>
         <Editor key={periodo + ficha.codigo} ficha={ficha} periodo={periodo} guardar={msg => { setMensaje(msg); recargar(); }} />
-        {mensaje && <p role="status">{mensaje}</p>}<Link className="accion-pendiente volver-pendientes" to={`/dashboard?periodo=${periodo}`}>Volver a pendientes</Link></>;
+        {mensaje && <p role="status">{mensaje}</p>}</>;
     }}
   </Corte>;
 }

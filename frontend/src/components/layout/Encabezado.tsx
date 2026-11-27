@@ -1,4 +1,4 @@
-import { Hospital, Clock, LogOut } from 'lucide-react';
+import { Clock, LogOut } from 'lucide-react';
 import { useAutenticacion } from '../../context/ContextoAutenticacion';
 
 function obtenerIniciales(nombre: string): string {
@@ -26,17 +26,13 @@ export default function Encabezado() {
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 flex h-16 items-center justify-between bg-[#0F4C81] px-4 text-white shadow-md">
-      {/* Izquierda: Logotipo e Identidad Institucional */}
-      <div className="flex items-center gap-3">
-        <Hospital className="h-7 w-7 shrink-0 text-blue-200" />
-        <div className="leading-tight">
-          <h1 className="text-base font-bold tracking-wide sm:text-lg">
-            CESFAM Santa Rosa
-          </h1>
-          <p className="hidden text-[11px] font-light text-blue-100/90 sm:block">
-            Sistema de Gestión de Metas Sanitarias e IAAPS
-          </p>
-        </div>
+      <div className="leading-tight">
+        <h1 className="text-base font-bold tracking-wide sm:text-lg">
+          CESFAM Santa Rosa
+        </h1>
+        <p className="hidden text-[11px] font-light text-blue-100/90 sm:block">
+          Sistema de Gestión de Metas Sanitarias e IAAPS
+        </p>
       </div>
 
       {/* Centro y Derecha: Temporizador y Sesión de Usuario */}
