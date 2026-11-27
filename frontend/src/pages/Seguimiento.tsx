@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { CircleQuestionMark } from 'lucide-react';
 import {
   ResponsiveContainer,
   BarChart,
@@ -16,7 +17,7 @@ import Referencias from '../components/Referencia';
 import BandejaPendientes from '../components/BandejaPendientes';
 import { useAutenticacion } from '../context/ContextoAutenticacion';
 import Corte, { SelectorCorte } from '../components/Corte';
-import { numero, porcentaje, useCorte, type Indicador } from '../data/indicadores';
+import { numero, porcentaje, useCorte, type Datos, type Indicador } from '../data/indicadores';
 
 function Estado({ f }: { f: Indicador }) {
   const clase =
@@ -162,8 +163,21 @@ export default function Seguimiento({ panel = false }: { panel?: boolean }) {
   const [marco, setMarco] = useState('');
   const [comparar, setComparar] = useState(false);
   const [referencia, setReferencia] = useState(false);
+  const ayuda = useRef<HTMLDialogElement>(null);
 
-  return <Corte titulo={panel ? 'Seguimiento de metas' : 'Reporte de indicadores'} texto={panel ? 'Avance del corte según las planillas procesadas y la población registrada.' : 'Consulte el cálculo y despliegue cada indicador para revisar sus fuentes.'}>
+  const filtros = (datos: Datos) => <>
+    <label>Programa<select aria-label="Programa" value={programa} onChange={e => setPrograma(e.target.value)}>
+      <option value="">Todos los programas</option>
+      {[...new Set(datos.filas.map(f => f.programa))].map(p => <option key={p}>{p}</option>)}
+    </select></label>
+    <label>Marco Normativo<select aria-label="Marco" value={marco} onChange={e => setMarco(e.target.value)}>
+      <option value="">Ambos marcos (Ley 19.813 + IAAPS)</option>
+      <option value="Ley">Ley 19.813 (Metas Sanitarias)</option>
+      <option value="IAAPS">IAAPS</option>
+    </select></label>
+  </>;
+
+  return <Corte titulo={panel ? 'Seguimiento de metas' : 'Reporte de indicadores'} texto={panel ? 'Avance del corte según las planillas procesadas y la población registrada.' : 'Consulte el cálculo y despliegue cada indicador para revisar sus fuentes.'} filtros={filtros}>
     {(datos, periodo) => {
       const filas = datos.filas.filter(f => (!programa || f.programa === programa) && (!marco || (f.codigo.startsWith('IAAPS') ? 'IAAPS' : 'Ley') === marco));
       const validas = filas.filter(f => f.avance !== null);
@@ -174,9 +188,6 @@ export default function Seguimiento({ panel = false }: { panel?: boolean }) {
       const pendientes = filas.length - validas.length;
 
       return <>
-        <div className="campos filtros"><label>Programa<select aria-label="Programa" value={programa} onChange={e => setPrograma(e.target.value)}>
-          <option value="">Todos los programas</option>{[...new Set(datos.filas.map(f => f.programa))].map(p => <option key={p}>{p}</option>)}</select></label>
-          <label>Marco Normativo<select aria-label="Marco" value={marco} onChange={e => setMarco(e.target.value)}><option value="">Ambos marcos (Ley 19.813 + IAAPS)</option><option value="Ley">Ley 19.813 (Metas Sanitarias)</option><option value="IAAPS">IAAPS</option></select></label></div>
         {panel && <>
           {puedeGestionar && <BandejaPendientes filas={filas} periodo={periodo} />}
           <p className="alcance">Mostrando {filas.length} de {datos.filas.length} indicadores con cálculo disponibles para su perfil. El consolidado de referencia se encuentra en Reportes.</p>
@@ -191,10 +202,40 @@ export default function Seguimiento({ panel = false }: { panel?: boolean }) {
           {validas.length > 0 && <div className="tarjeta"><h2>Avance detallado frente a la meta local</h2>{validas.map(f =>
             <div className="barra" key={f.codigo}><span>{f.codigo} · {f.nombre} <Estado f={f} /></span><progress className={f.avance! >= 100 ? "progreso-alcanzado" : f.avance! >= 80 ? "progreso-bajo" : "progreso-critico"} value={Math.min(f.avance!,100)} max="100" /><b>{porcentaje(f.avance)}</b></div>)}</div>}
           {pendientes > 0 && <details className="tarjeta detalle-pendientes"><summary>Indicadores con datos pendientes ({pendientes})</summary><div className="bandeja-lista">{filas.filter(f => f.avance === null).map(f => <div className="linea" key={f.codigo}><span>{f.codigo} · {f.nombre}</span><span>{f.motivos.join(' · ')}</span></div>)}</div></details>}</>}
-        <div className="tarjeta"><div className="cab-tabla"><h2>Resultados del corte</h2>{!panel && <div className="acciones">
-          <a href={'/api/indicadores?' + query + '&formato=csv'} download>Descargar CSV</a>
-          <a href={'/api/indicadores?' + query + '&formato=xlsx'} download>Descargar Excel</a></div>}</div>{!panel && <div className="ayuda-reporte"><p><strong>Cobertura</strong> es el porcentaje de la población base que alcanzó el resultado (Numerador ÷ Denominador × 100).</p><p><strong>Avance</strong> compara esa cobertura con la meta local comprometida (Cobertura ÷ Meta local × 100). Un 100 % o más indica que se cumplió la meta.</p><p>Haga clic sobre el nombre de cualquier indicador para desplegar la fórmula exacta, las celdas leídas y el archivo Excel de origen.</p></div>}<Tabla filas={filas} /></div>
         {!panel && <>
+          <div className="tarjeta">
+            <div className="cab-tabla">
+              <h2>Resultados del corte</h2>
+              <div className="acciones">
+                <a href={'/api/indicadores?' + query + '&formato=csv'} download>Descargar CSV</a>
+                <a href={'/api/indicadores?' + query + '&formato=xlsx'} download>Descargar Excel</a>
+                <span className="ayuda-contextual">
+                  <button type="button" aria-label="Cómo leer los resultados" aria-describedby="pista-resultados"
+                    aria-haspopup="dialog" onClick={() => ayuda.current?.showModal()}>
+                    <CircleQuestionMark size="1.35rem" aria-hidden="true" />
+                  </button>
+                  <span id="pista-resultados" role="tooltip">Consulta cómo se calculan la cobertura y el avance.</span>
+                </span>
+              </div>
+            </div>
+            <dialog ref={ayuda} className="ayuda-reporte" aria-labelledby="titulo-ayuda-reporte">
+              <h2 id="titulo-ayuda-reporte">Cómo leer los resultados</h2>
+              <dl>
+                <dt>Cobertura</dt>
+                <dd>Porcentaje de la población base que alcanzó el resultado.
+                  <span className="formula-reporte">Numerador ÷ Denominador × 100</span>
+                </dd>
+                <dt>Avance</dt>
+                <dd>Compara la cobertura con la meta local comprometida. Un avance del 100 % o más indica que se cumplió la meta.
+                  <span className="formula-reporte">Cobertura ÷ Meta local × 100</span>
+                </dd>
+                <dt>Fuentes del indicador</dt>
+                <dd>Selecciona el nombre de un indicador en la tabla para ver su fórmula, las celdas utilizadas y el archivo Excel de origen.</dd>
+              </dl>
+              <form method="dialog"><button className="primario">Cerrar</button></form>
+            </dialog>
+            <Tabla filas={filas} />
+          </div>
           <div className="botones-reporte">
             <button onClick={() => setComparar(!comparar)}>{comparar ? 'Cerrar comparación' : 'Comparar períodos'}</button>
             <button onClick={() => setReferencia(!referencia)}>{referencia ? 'Cerrar consolidado' : 'Consultar consolidado del CESFAM'}</button>

@@ -11,8 +11,9 @@ export function SelectorCorte({ periodo, cambiar, titulo = 'Período' }: {
   </select></label>;
 }
 
-export default function Corte({ titulo, texto, children }: {
+export default function Corte({ titulo, texto, filtros, children }: {
   titulo: string; texto: string; children: (datos: Datos, periodo: string, recargar: () => void) => ReactNode;
+  filtros?: (datos: Datos) => ReactNode;
 }) {
   const [params, setParams] = useSearchParams();
   const solicitado = params.get('periodo');
@@ -24,9 +25,14 @@ export default function Corte({ titulo, texto, children }: {
   };
   const [revision, setRevision] = useState(0);
   const { datos, error } = useCorte(periodo, revision);
+  const selector = <SelectorCorte periodo={periodo} cambiar={cambiar} />;
   return <section className="corte">
     <header className="titulo-corte"><div><h1>{titulo}</h1><p>{texto}</p></div>
-      <SelectorCorte periodo={periodo} cambiar={cambiar} /></header>
+      {filtros ? <div className="campos controles-corte">
+        {selector}
+        {datos && !error && filtros(datos)}
+      </div> : selector}
+    </header>
     {error ? <p role="alert">{error} <button onClick={() => setRevision(r => r+1)}>Reintentar</button></p> :
       datos ? children(datos, periodo, () => setRevision(r => r+1)) : <p role="status">Consultando el corte…</p>}
   </section>;

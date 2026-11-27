@@ -157,7 +157,7 @@ export default function AdministracionUsuarios() {
             Administración de Usuarios y Roles · Prototipo EVA2
           </h1>
           <p className="text-sm text-slate-500">
-            Control de accesos institucionales, validación de RUT chileno (Módulo 11) y perfiles del CESFAM.
+            Control de accesos institucionales, validación de RUT (Módulo 11) y perfiles del CESFAM.
           </p>
         </div>
 
@@ -216,7 +216,7 @@ export default function AdministracionUsuarios() {
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50 text-slate-600 font-semibold uppercase tracking-wider text-[11px]">
                 <th className="py-2.5 px-3">Funcionario / Nombre</th>
-                <th className="py-2.5 px-3">RUT Chileno</th>
+                <th className="py-2.5 px-3">RUT</th>
                 <th className="py-2.5 px-3">Correo Institucional</th>
                 <th className="py-2.5 px-3">Rol Asignado</th>
                 <th className="py-2.5 px-3 text-center">Estado</th>
@@ -326,7 +326,7 @@ export default function AdministracionUsuarios() {
               {/* RUT con Módulo 11 */}
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  RUT Chileno (con dígito verificador) *
+                  RUT *
                 </label>
                 <div className="relative">
                   <input

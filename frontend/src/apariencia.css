@@ -133,14 +133,14 @@
 /* El corte usa estilos propios para las tablas, estados y gráficos. */
 :root[data-esquema="oscuro"] .corte {
   color: var(--texto);
-  & :is(.titulo-corte, .tarjeta, .resumen > div, .filtros, button, .acciones a, input, select) {
+  & :is(.titulo-corte, .tarjeta, .resumen > div, button, .acciones a, input, select) {
     background-color: var(--superficie); color: var(--texto); border-color: var(--borde);
   }
   & :is(.titulo-corte, .bandeja) { border-left-color: #569bce; }
   & :is(h1, summary, .accion-pendiente, .resumen strong, .bandeja-indicacion) { color: var(--enlace); }
   & :is(h2, .pendiente-item strong, .bandeja-resumen strong) { color: var(--texto); }
   & :is(p, label, .alcance, .ver-detalle) { color: var(--secundario); }
-  & :is(.titulo-corte label, th, .ayuda-reporte, .detalle, .ajustes-tecnicos, .archivo-prototipo, .informacion-corte, .bandeja-conteo) {
+  & :is(.titulo-corte > label, th, .detalle, .ajustes-tecnicos, .archivo-prototipo, .informacion-corte, .bandeja-conteo) {
     background-color: var(--suave); color: var(--texto); border-color: var(--borde);
   }
   & :is(td, tr, .linea, .pendiente-item, .bloque-meta, .vista-previa, .accion-pendiente) { border-color: var(--borde); }
