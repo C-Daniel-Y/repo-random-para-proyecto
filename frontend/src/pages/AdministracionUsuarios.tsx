@@ -150,7 +150,6 @@ export default function AdministracionUsuarios() {
 
   return (
     <div className="space-y-6">
-      <div role="status" className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">Vista de demostración. Los cambios de usuarios se guardan solo durante esta sesión de pantalla y no modifican las cuentas de acceso.</div>
       {/* Encabezado */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
