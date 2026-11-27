@@ -81,12 +81,12 @@ function GraficosPanel({ validas, pendientes }: { validas: Indicador[]; pendient
   const enRiesgo = validas.filter((f) => (f.avance ?? 0) >= 80 && (f.avance ?? 0) < 100).length;
   const criticas = validas.filter((f) => (f.avance ?? 0) < 80).length;
 
-  const datosPie = [
-    { name: 'Meta alcanzada (≥100%)', value: cumplidas, color: '#10B981' },
-    { name: 'En riesgo (80% a menos de 100%)', value: enRiesgo, color: '#F59E0B' },
+  const segmentos = [
     { name: 'Bajo la meta (<80%)', value: criticas, color: '#EF4444' },
-    ...(pendientes > 0 ? [{ name: 'Datos pendientes', value: pendientes, color: '#94A3B8' }] : []),
-  ].filter((d) => d.value > 0);
+    { name: 'En riesgo (80% a menos de 100%)', value: enRiesgo, color: '#F59E0B' },
+    { name: 'Meta alcanzada (≥100%)', value: cumplidas, color: '#10B981' },
+    { name: 'Datos pendientes', value: pendientes, color: '#94A3B8' },
+  ].filter(d => d.value > 0);
 
   return (
     <div className="graficos-grid">
@@ -96,51 +96,61 @@ function GraficosPanel({ validas, pendientes }: { validas: Indicador[]; pendient
         <div style={{ width: '100%', height: 290, marginTop: '0.75rem' }}>
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={datosBarras} margin={{ top: 10, right: 16, left: -10, bottom: 5 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-              <XAxis dataKey="codigo" tick={{ fontSize: 12, fill: '#334155', fontWeight: 600 }} />
-              <YAxis unit="%" tick={{ fontSize: 12, fill: '#475569' }} domain={[0, 'auto']} />
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--borde)" />
+              <XAxis dataKey="codigo" tick={{ fontSize: '.75rem', fill: 'var(--secundario)', fontWeight: 600 }} />
+              <YAxis unit="%" tick={{ fontSize: '.75rem', fill: 'var(--secundario)' }} domain={[0, 'auto']} />
               <Tooltip
+                contentStyle={{ background: 'var(--superficie)', borderColor: 'var(--borde)' }}
+                itemStyle={{ color: 'var(--texto)' }}
                 formatter={(value) => [`${value} %`]}
                 labelFormatter={(label) => {
                   const item = datosBarras.find((d) => d.codigo === label);
                   return item ? `${item.codigo} · ${item.nombre} (Avance: ${item.Avance}%)` : String(label);
                 }}
               />
-              <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '8px' }} />
-              <Bar dataKey="Cobertura" name="Cobertura Real (%)" fill="#0F4C81" radius={[4, 4, 0, 0]} />
+              <Legend wrapperStyle={{ fontSize: '.75rem', paddingTop: '8px' }} />
+              <Bar dataKey="Cobertura" name="Cobertura Real (%)" fill="var(--enlace)" radius={[4, 4, 0, 0]} />
               <Bar dataKey="Meta Local" name="Meta Comprometida (%)" fill="#94A3B8" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
       </div>
 
-      <div className="tarjeta">
-        <h2>Semáforo de Avance del Corte</h2>
+      <section className="tarjeta semaforo-corte" aria-labelledby="titulo-semaforo">
+        <h2 id="titulo-semaforo">Semáforo de Avance del Corte</h2>
         <p>Estado de cumplimiento de los indicadores según su porcentaje de avance respecto a la meta.</p>
-        <div style={{ width: '100%', height: 290, marginTop: '0.75rem' }}>
+        <div className="anillo-avance">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
               <Pie
-                data={datosPie}
+                data={segmentos}
                 dataKey="value"
                 nameKey="name"
                 cx="50%"
-                cy="45%"
-                innerRadius={52}
-                outerRadius={85}
-                paddingAngle={3}
-                label={({ value }) => `${value}`}
+                cy="50%"
+                innerRadius="58%"
+                outerRadius="94%"
+                startAngle={0}
+                endAngle={-360}
+                paddingAngle={segmentos.length > 1 ? 3 : 0}
+                stroke="none"
               >
-                {datosPie.map((entry) => (
+                {segmentos.map((entry) => (
                   <Cell key={entry.name} fill={entry.color} />
                 ))}
               </Pie>
-              <Tooltip formatter={(value) => [`${value} indicador(es)`]} />
-              <Legend verticalAlign="bottom" wrapperStyle={{ fontSize: '12px' }} />
+              <Tooltip contentStyle={{ background: 'var(--superficie)', borderColor: 'var(--borde)' }}
+                itemStyle={{ color: 'var(--texto)' }} formatter={(value) => [`${value} indicador(es)`]} />
             </PieChart>
           </ResponsiveContainer>
         </div>
-      </div>
+        <ul className="leyenda-avance">
+          {segmentos.map(d => <li key={d.name} style={{ color: d.color }}>
+            <span className="punto-estado" aria-hidden="true" />{d.name}
+            <span className="sr-only">, {d.value} {d.value === 1 ? 'indicador' : 'indicadores'}</span>
+          </li>)}
+        </ul>
+      </section>
     </div>
   );
 }

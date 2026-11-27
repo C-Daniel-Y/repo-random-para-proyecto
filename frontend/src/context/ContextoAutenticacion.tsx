@@ -14,6 +14,7 @@ interface TipoContextoAutenticacion {
   sesionExpirada: boolean;
   timeRemaining: number;
   tiempoRestante: number;
+  mostrarAvisoInactividad: boolean;
   login: (rut: string, contrasena: string) => Promise<{ success: boolean; error?: string }>;
   iniciarSesion: (rut: string, contrasena: string) => Promise<{ success: boolean; error?: string }>;
   loginAs: (rol: NombreRol) => Promise<void>;
@@ -29,6 +30,7 @@ interface TipoContextoAutenticacion {
 const ContextoAutenticacion = createContext<TipoContextoAutenticacion | undefined>(undefined);
 
 const DURACION_SESION_SEGUNDOS = 30 * 60; // 30 minutos
+const AVISO_TRAS_SEGUNDOS = 5 * 60;
 
 export function ProveedorAutenticacion({ children }: { children: ReactNode }) {
   const [usuario, setUsuario] = useState<Usuario | null>(null);
@@ -36,31 +38,7 @@ export function ProveedorAutenticacion({ children }: { children: ReactNode }) {
   const [demoDisponible, setDemoDisponible] = useState(false);
   const [sesionExpirada, setSesionExpirada] = useState(false);
   const [tiempoRestante, setTiempoRestante] = useState(DURACION_SESION_SEGUNDOS);
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
-  const limpiarTemporizador = useCallback(() => {
-    if (timerRef.current) {
-      clearInterval(timerRef.current);
-      timerRef.current = null;
-    }
-  }, []);
-
-  const iniciarTemporizador = useCallback(() => {
-    limpiarTemporizador();
-    setTiempoRestante(DURACION_SESION_SEGUNDOS);
-    timerRef.current = setInterval(() => {
-      setTiempoRestante((prev) => {
-        if (prev <= 1) {
-          limpiarTemporizador();
-          void api('sesion', { method: 'DELETE' }).catch(() => {});
-          setUsuario(null);
-          setSesionExpirada(true);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-  }, [limpiarTemporizador]);
+  const ultimaActividad = useRef(0);
 
   useEffect(() => {
     let activo = true;
@@ -68,18 +46,17 @@ export function ProveedorAutenticacion({ children }: { children: ReactNode }) {
       if (!activo) return;
       setDemoDisponible(s.demo);
       setUsuario(s.usuario);
-      if (s.usuario) iniciarTemporizador();
     }).catch(() => {}).finally(() => { if (activo) setCargando(false); });
     return () => { activo = false; };
-  }, [iniciarTemporizador]);
+  }, []);
 
   const activar = useCallback(async (credenciales: object) => {
     const sesion = await enviar<Sesion>('sesion', credenciales);
     if (!sesion.usuario) throw new Error('Error de autenticación.');
     setUsuario(sesion.usuario);
     setSesionExpirada(false);
-    iniciarTemporizador();
-  }, [iniciarTemporizador]);
+    setTiempoRestante(DURACION_SESION_SEGUNDOS);
+  }, []);
 
   const iniciarSesion = useCallback(async (rut: string, clave: string) => {
     try {
@@ -94,46 +71,73 @@ export function ProveedorAutenticacion({ children }: { children: ReactNode }) {
 
   const cerrarSesion = useCallback(() => {
     void api('sesion', { method: 'DELETE' }).catch(() => {});
-    limpiarTemporizador();
     setUsuario(null);
     setSesionExpirada(false);
     setTiempoRestante(DURACION_SESION_SEGUNDOS);
-  }, [limpiarTemporizador]);
+  }, []);
 
   const forzarExpiracion = useCallback(() => {
     void api('sesion', { method: 'DELETE' }).catch(() => {});
-    limpiarTemporizador();
+    ultimaActividad.current = 0;
     setUsuario(null);
     setSesionExpirada(true);
     setTiempoRestante(0);
-  }, [limpiarTemporizador]);
+  }, []);
 
   const reiniciarTemporizador = useCallback(() => {
-    if (usuario) {
-      iniciarTemporizador();
+    if (!usuario || !ultimaActividad.current) return;
+    const ahora = Date.now();
+    if (ahora - ultimaActividad.current >= DURACION_SESION_SEGUNDOS * 1000) {
+      forzarExpiracion();
+      return;
     }
-  }, [usuario, iniciarTemporizador]);
+    ultimaActividad.current = ahora;
+    setTiempoRestante(DURACION_SESION_SEGUNDOS);
+  }, [usuario, forzarExpiracion]);
 
   useEffect(() => {
     if (!usuario) return;
-    let ultimoReset = Date.now();
-    const detectarActividad = () => {
-      const ahora = Date.now();
-      if (ahora - ultimoReset > 1000) {
-        ultimoReset = ahora;
-        setTiempoRestante(DURACION_SESION_SEGUNDOS);
+    ultimaActividad.current = Date.now();
+    let actividadConfirmada = ultimaActividad.current;
+    let sincronizando = false;
+    const peticion = new AbortController();
+    const mantenerSesion = async () => {
+      const actividad = ultimaActividad.current;
+      if (sincronizando || actividad <= actividadConfirmada) return;
+      sincronizando = true;
+      try {
+        const sesion = await api<Sesion>('sesion', { signal: peticion.signal });
+        if (peticion.signal.aborted) return;
+        if (sesion.usuario) actividadConfirmada = actividad;
+        else {
+          setSesionExpirada(true);
+          setUsuario(null);
+        }
+      } catch {
+        // Una interrupción de red se reintenta en el siguiente intervalo.
+      } finally {
+        sincronizando = false;
       }
     };
-    const eventos = ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart'] as const;
-    eventos.forEach((ev) => window.addEventListener(ev, detectarActividad, { passive: true }));
-    return () => {
-      eventos.forEach((ev) => window.removeEventListener(ev, detectarActividad));
+    const actualizar = () => {
+      if (!ultimaActividad.current) return;
+      const inactivo = Math.floor((Date.now() - ultimaActividad.current) / 1000);
+      if (inactivo >= DURACION_SESION_SEGUNDOS) forzarExpiracion();
+      else setTiempoRestante(DURACION_SESION_SEGUNDOS - inactivo);
     };
-  }, [usuario]);
-
-  useEffect(() => {
-    return () => limpiarTemporizador();
-  }, [limpiarTemporizador]);
+    const reloj = window.setInterval(actualizar, 1000);
+    const sincronizacion = window.setInterval(mantenerSesion, 60_000);
+    const eventos = ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'] as const;
+    eventos.forEach(ev => window.addEventListener(ev, reiniciarTemporizador, { capture: true, passive: true }));
+    document.addEventListener('visibilitychange', actualizar);
+    return () => {
+      window.clearInterval(reloj);
+      window.clearInterval(sincronizacion);
+      peticion.abort();
+      document.removeEventListener('visibilitychange', actualizar);
+      eventos.forEach(ev => window.removeEventListener(ev, reiniciarTemporizador, true));
+    };
+  }, [usuario, reiniciarTemporizador, forzarExpiracion]);
 
   return (
     <ContextoAutenticacion.Provider
@@ -147,6 +151,7 @@ export function ProveedorAutenticacion({ children }: { children: ReactNode }) {
         sesionExpirada,
         timeRemaining: tiempoRestante,
         tiempoRestante,
+        mostrarAvisoInactividad: tiempoRestante <= DURACION_SESION_SEGUNDOS - AVISO_TRAS_SEGUNDOS,
         login: iniciarSesion,
         iniciarSesion,
         loginAs: iniciarComoRol,

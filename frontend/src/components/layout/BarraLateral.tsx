@@ -12,6 +12,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { useAutenticacion } from '../../context/ContextoAutenticacion';
+import AjustesApariencia from './AjustesApariencia';
 import type { NombreRol } from '../../types/tipos';
 
 interface ElementoMenu {
@@ -151,10 +152,10 @@ export default function BarraLateral({ colapsado, onAlternar }: PropiedadesBarra
       </nav>
 
       {/* Botón para expandir/colapsar sidebar */}
-      <div className="border-t border-[#E2E8F0] p-2 bg-slate-50/40">
+      <div className={`pie-menu flex items-stretch gap-1 border-t border-[#E2E8F0] p-2 bg-slate-50/40 ${colapsado ? 'flex-col' : ''}`}>
         <button
           onClick={onAlternar}
-          className="flex w-full items-center justify-center gap-2 rounded-lg py-2 text-xs font-semibold text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800"
+          className="flex flex-1 items-center justify-center gap-2 rounded-lg py-2 text-xs font-semibold text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800"
           title={colapsado ? 'Expandir menú de navegación' : 'Colapsar menú de navegación'}
         >
           {colapsado ? (
@@ -166,6 +167,7 @@ export default function BarraLateral({ colapsado, onAlternar }: PropiedadesBarra
             </>
           )}
         </button>
+        <AjustesApariencia />
       </div>
     </aside>
   );

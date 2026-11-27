@@ -18,7 +18,7 @@ function formatearTiempo(segundos: number): string {
 }
 
 export default function Encabezado() {
-  const { usuario, tiempoRestante, cerrarSesion } = useAutenticacion();
+  const { usuario, tiempoRestante, mostrarAvisoInactividad, cerrarSesion } = useAutenticacion();
 
   if (!usuario) return null;
 
@@ -41,9 +41,10 @@ export default function Encabezado() {
 
       {/* Centro y Derecha: Temporizador y Sesión de Usuario */}
       <div className="flex items-center gap-3 sm:gap-5">
-        {/* Indicador de sesión / Contador regresivo de inactividad (visible en cuenta regresiva al bajar de 25 min) */}
-        <div className="flex items-center gap-2">
+        {mostrarAvisoInactividad && <>
           <div
+            role="timer"
+            aria-label="Tiempo restante por inactividad"
             className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ${
               esTiempoCritico
                 ? 'animate-pulse bg-red-500/40 text-red-100 border border-red-400/50'
@@ -51,21 +52,13 @@ export default function Encabezado() {
             }`}
           >
             <Clock className="h-3.5 w-3.5" />
-            {tiempoRestante > 25 * 60 ? (
-              <span>Sesión activa (límite 30 min)</span>
-            ) : (
-              <>
-                <span className="hidden sm:inline">Expira por inactividad en</span>
-                <span className="font-mono font-bold tracking-wider">
-                  {formatearTiempo(tiempoRestante)}
-                </span>
-              </>
-            )}
+            <span className="hidden sm:inline">Expira por inactividad en</span>
+            <span className="font-mono font-bold tracking-wider">
+              {formatearTiempo(tiempoRestante)}
+            </span>
           </div>
-        </div>
-
-        {/* Separador vertical */}
-        <div className="hidden h-8 w-px bg-white/20 sm:block" />
+          <div aria-hidden="true" className="hidden h-8 w-px bg-white/20 sm:block" />
+        </>}
 
         {/* Datos del usuario autenticado y Rol RBAC */}
         <div className="flex items-center gap-2.5">

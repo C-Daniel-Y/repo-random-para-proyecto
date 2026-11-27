@@ -1,4 +1,4 @@
-.corte { display:grid; gap:1.15rem; color:#23394b; max-width:82rem; margin:0 auto; }
+.corte { display:grid; grid-template-columns:minmax(0,1fr); gap:1.15rem; color:#23394b; max-width:82rem; margin:0 auto; }
 .titulo-corte { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:1.25rem; background:white; border:1px solid #d8e2e9; border-left:5px solid #0F4C81; border-radius:.75rem; padding:1.1rem 1.4rem; box-shadow:0 1px 3px rgba(15,76,129,.06); }
 .titulo-corte label { min-width:13.5rem; background:#f8fafc; padding:.5rem .75rem; border-radius:.55rem; border:1px solid #e2e8f0; }
 .cab-tabla,.linea,.acciones { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:1rem; }
@@ -89,6 +89,13 @@
 .tabla-vista td:last-child { max-width:15rem; text-align:left; }
 .tabla-vista small { overflow-wrap:anywhere; }
 @media(max-width:650px) { .pendiente-item { align-items:flex-start; flex-direction:column; } }
+@media(max-width:650px) {
+ .titulo-corte label { min-width:0; max-width:100%; }
+ .corte select,.corte input { max-width:100%; }
+ .tabla-resultados .celda-indicador { min-width:0; }
+ .tabla-resultados td { gap:.5rem; overflow-wrap:anywhere; }
+ .corte .detalle { max-width:100%; }
+}
 
 
 .volver-pendientes { width:fit-content; }
@@ -104,3 +111,8 @@
 .bandeja[open] .bandeja-indicacion::after { content:'Ocultar pendientes ▴'; font-size:.8rem; }
 .bandeja-lista { max-height:28rem; overflow-y:auto; margin-top:.9rem; }
 .detalle-pendientes > summary { font-size:1.05rem; }
+
+.anillo-avance { width:min(100%,12rem); height:12rem; margin:1.5rem auto 1.85rem; }
+.leyenda-avance { display:grid; justify-items:center; gap:.15rem; }
+.leyenda-avance li { display:flex; align-items:center; gap:.25rem; font-size:.75rem; text-align:center; }
+.punto-estado { width:.85rem; height:.6rem; flex:none; background:currentColor; }
