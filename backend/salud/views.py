@@ -8,7 +8,7 @@ from django.views.decorators.http import require_http_methods
 from .exportar import exportar
 from .catalogo import FICHAS
 from .models import Cambio, Corte, Planilla, Referencia
-from .servicios import calcular, cargar, configurar, periodo_valido
+from .servicios import calcular, cargar, configurar, periodo_valido, previsualizar
 
 GESTOR = "Gestor de Información"
 SUB = "Subdirección"
@@ -81,7 +81,12 @@ def indicadores(req):
                 f = req.FILES.get("archivo")
                 if not f or Path(f.name).suffix.lower() not in (".xlsx", ".xlsm") or not 0 < f.size <= 5*1024**2:
                     raise ValueError("Seleccione un archivo Excel de hasta 5 MB.")
-                msg = cargar(periodo, req.POST.get("serie"), f.name, f.read(), actor["nombre"])
+                if req.POST.get("accion") == "vista_previa":
+                    return JsonResponse(previsualizar(periodo, req.POST.get("serie"), f.name, f.read(), actor["nombre"]))
+                token = req.POST.get("token")
+                if not token:
+                    raise ValueError("Revise el archivo antes de confirmar la carga.")
+                msg = cargar(periodo, req.POST.get("serie"), f.name, f.read(), actor["nombre"], token)
             else:
                 data = json.loads(req.body)
                 if not isinstance(data, dict) or not isinstance(data.get("valores"), dict):
@@ -93,10 +98,11 @@ def indicadores(req):
         resultados = corte.resultados or calcular(corte, {(p.corte_id, p.serie): p for p in Planilla.objects.defer("contenido")})
         filas = []
         for codigo, ficha in FICHAS.items():
-            if actor["rol"] == JEFE and ficha.programa != "Programa Infantil":
+            conf = corte.parametros.get(codigo, {})
+            if actor["rol"] == JEFE and conf.get("programa", ficha.programa) != "Programa Infantil":
                 continue
-            filas.append({**ficha.datos(), **corte.parametros.get(codigo, {}), **resultados[codigo],
-                          "parametros": corte.parametros.get(codigo, {})})
+            filas.append({**ficha.datos(), **conf, **resultados[codigo],
+                          "parametros": conf})
         formato = req.GET.get('formato')
         if formato in ('xlsx', 'csv'):
             return exportar(filas, periodo, req.GET.get('marco'), req.GET.get('programa'), formato)

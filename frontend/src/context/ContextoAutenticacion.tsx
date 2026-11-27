@@ -115,6 +115,23 @@ export function ProveedorAutenticacion({ children }: { children: ReactNode }) {
   }, [usuario, iniciarTemporizador]);
 
   useEffect(() => {
+    if (!usuario) return;
+    let ultimoReset = Date.now();
+    const detectarActividad = () => {
+      const ahora = Date.now();
+      if (ahora - ultimoReset > 1000) {
+        ultimoReset = ahora;
+        setTiempoRestante(DURACION_SESION_SEGUNDOS);
+      }
+    };
+    const eventos = ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart'] as const;
+    eventos.forEach((ev) => window.addEventListener(ev, detectarActividad, { passive: true }));
+    return () => {
+      eventos.forEach((ev) => window.removeEventListener(ev, detectarActividad));
+    };
+  }, [usuario]);
+
+  useEffect(() => {
     return () => limpiarTemporizador();
   }, [limpiarTemporizador]);
 

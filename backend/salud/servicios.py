@@ -1,4 +1,7 @@
 import re
+import json
+from hashlib import sha256
+from django.core import signing
 from math import isfinite
 from django.db import transaction
 from .catalogo import FICHAS
@@ -65,12 +68,59 @@ def actualizar_desde(periodo):
         corte.save(update_fields=["resultados"])
 
 
+def estado_previo(corte):
+    archivos = list(Planilla.objects.filter(corte_id__lte=corte.periodo)
+                    .order_by("corte_id", "serie").values_list("corte_id", "serie", "huella", "lecturas"))
+    datos = json.dumps({"parametros": corte.parametros, "archivos": archivos}, sort_keys=True)
+    return sha256(datos.encode()).hexdigest()
+
+
+def previsualizar(periodo, serie, nombre, contenido, usuario):
+    periodo_valido(periodo)
+    corte = Corte.objects.filter(pk=periodo).first() or Corte(periodo=periodo)
+    estado_inicial = estado_previo(corte)
+    real, tipo, lecturas, huella = extraer(contenido, corte.parametros)
+    if (real, tipo) != (periodo, serie):
+        raise ValueError(f"La cabecera identifica Serie {tipo}, corte {real}. Revise la selección.")
+    archivos = {(p.corte_id, p.serie): p for p in Planilla.objects.defer("contenido")}
+    anterior = archivos.get((periodo, serie))
+    archivos[(periodo, serie)] = Planilla(corte=corte, serie=serie, nombre=nombre,
+                                           huella=huella, lecturas=lecturas)
+    resultados = calcular(corte, archivos)
+    filas = []
+    for codigo, lectura in lecturas.items():
+        ficha = FICHAS[codigo]
+        resultado = resultados[codigo]
+        filas.append({"codigo": codigo, "nombre": ficha.nombre, "lectura": lectura,
+                      "denominador": resultado["d"], "numerador": resultado["n"],
+                      "cobertura": resultado["cobertura"], "fuente": resultado["fuente"], "motivos": resultado["motivos"]})
+    corte_actual = Corte.objects.filter(pk=periodo).first() or Corte(periodo=periodo)
+    estado = estado_previo(corte_actual)
+    if estado != estado_inicial:
+        raise ValueError("Los datos del corte cambiaron durante la revisión. Intente nuevamente.")
+    token = signing.dumps({"periodo": periodo, "serie": serie, "nombre": nombre, "huella": huella,
+                           "estado": estado, "usuario": usuario}, salt="vista-rem", compress=True)
+    return {"periodo": periodo, "serie": serie, "nombre": nombre, "establecimiento": "CESFAM Santa Rosa",
+            "archivo_actual": anterior.nombre if anterior else None,
+            "situacion": "identico" if anterior and anterior.huella == huella else "reemplazo" if anterior else "nuevo",
+            "filas": filas, "token": token}
+
+
 @transaction.atomic
-def cargar(periodo, serie, nombre, contenido, usuario):
+def cargar(periodo, serie, nombre, contenido, usuario, token=None):
     corte = bloquear(periodo_valido(periodo))
     real, tipo, lecturas, huella = extraer(contenido, corte.parametros)
     if (real, tipo) != (periodo, serie):
         raise ValueError(f"La cabecera identifica Serie {tipo}, corte {real}. Revise la selección.")
+    if token is not None:
+        try:
+            previo = signing.loads(token, salt="vista-rem", max_age=1800)
+        except signing.BadSignature as exc:
+            raise ValueError("La vista previa venció o es inválida. Revise el archivo nuevamente.") from exc
+        esperado = {"periodo": periodo, "serie": serie, "nombre": nombre, "huella": huella,
+                    "estado": estado_previo(corte), "usuario": usuario}
+        if previo != esperado:
+            raise ValueError("El archivo o los datos del corte cambiaron. Revise la vista previa nuevamente.")
     anterior = Planilla.objects.filter(corte=corte, serie=serie).values_list("huella", flat=True).first()
     if anterior == huella:
         return "La misma planilla ya está registrada."
@@ -112,6 +162,10 @@ def configurar(periodo, codigo, valores, usuario, esperados=None):
         elif campo == "fuente":
             if not isinstance(valor, str) or not valor.strip() or len(valor) > 300:
                 raise ValueError("Indique el documento de origen de la población.")
+            valor = valor.strip()
+        elif campo == "programa":
+            if not isinstance(valor, str) or not valor.strip() or len(valor) > 120:
+                raise ValueError("Indique el nombre del programa clínico.")
             valor = valor.strip()
         else:
             raise ValueError("Parámetro desconocido.")

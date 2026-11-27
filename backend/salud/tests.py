@@ -2,6 +2,7 @@ import json
 from io import BytesIO
 from pathlib import Path
 from django.test import TestCase, override_settings
+from django.core.files.uploadedfile import SimpleUploadedFile
 from openpyxl import load_workbook
 from .models import Cambio, Corte, Planilla
 from .servicios import cargar, configurar
@@ -83,6 +84,40 @@ class PruebasCorte(TestCase):
         self.assertTrue(all(f[3] == "Programa Adulto" for f in filas[1:]))
         self.assertEqual(next(f[4:6] for f in filas if f[1] == "IVb"), (1968, 2253))
         libro.close()
+
+
+    @override_settings(DEMO_LOCAL=True)
+    def test_vista_previa_y_confirmacion(self):
+        url = "/api/indicadores?periodo=2026-06"
+        self.client.post("/api/sesion", {"demo": "Gestor de Información"}, content_type="application/json")
+
+        def archivo():
+            return SimpleUploadedFile("Serie P junio.xlsm", self.contenido)
+
+        antes = Cambio.objects.count()
+        respuesta = self.client.post(url, {"serie": "P", "archivo": archivo(), "accion": "vista_previa"})
+        self.assertEqual(respuesta.status_code, 200)
+        vista = respuesta.json()
+        self.assertEqual(vista["situacion"], "identico")
+        ivb = next(f for f in vista["filas"] if f["codigo"] == "IVb")
+        self.assertEqual((ivb["numerador"], ivb["denominador"]), (1968, 2253))
+        self.assertEqual(Cambio.objects.count(), antes)
+        respuesta = self.client.post(url, {"serie": "P", "archivo": archivo(), "token": vista["token"]})
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(Cambio.objects.count(), antes)
+
+        respuesta = self.client.post(url, {"serie": "P", "archivo": archivo(), "accion": "vista_previa"})
+        token = respuesta.json()["token"]
+        configurar("2026-06", "II", {"poblacion": 9204, "fuente": "Padrón"}, "Prueba")
+        respuesta = self.client.post(url, {"serie": "P", "archivo": archivo(), "token": token})
+        self.assertEqual(respuesta.status_code, 400)
+        self.assertIn("cambiaron", respuesta.json()["error"])
+
+        respuesta = self.client.post(url, {"serie": "A", "archivo": archivo(), "accion": "vista_previa"})
+        self.assertEqual(respuesta.status_code, 400)
+        respuesta = self.client.post(url, {"serie": "P", "archivo": archivo()})
+        self.assertEqual(respuesta.status_code, 400)
+        self.assertEqual(Planilla.objects.count(), 1)
 
     def test_demo_deshabilitada(self):
         with override_settings(DEMO_LOCAL=False):

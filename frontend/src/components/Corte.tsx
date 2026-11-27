@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { meses, useCorte, type Datos } from '../data/indicadores';
 import type { ReactNode } from 'react';
 
@@ -13,7 +14,14 @@ export function SelectorCorte({ periodo, cambiar, titulo = 'Período' }: {
 export default function Corte({ titulo, texto, children }: {
   titulo: string; texto: string; children: (datos: Datos, periodo: string, recargar: () => void) => ReactNode;
 }) {
-  const [periodo, cambiar] = useState('2026-06');
+  const [params, setParams] = useSearchParams();
+  const solicitado = params.get('periodo');
+  const periodo = meses.some(m => m.valor === solicitado) ? solicitado! : '2026-06';
+  const cambiar = (valor: string) => {
+    const siguientes = new URLSearchParams(params);
+    siguientes.set('periodo', valor);
+    setParams(siguientes, { replace: true });
+  };
   const [revision, setRevision] = useState(0);
   const { datos, error } = useCorte(periodo, revision);
   return <section className="corte">

@@ -41,7 +41,7 @@ export default function Encabezado() {
 
       {/* Centro y Derecha: Temporizador y Sesión de Usuario */}
       <div className="flex items-center gap-3 sm:gap-5">
-        {/* Contador regresivo de inactividad */}
+        {/* Indicador de sesión / Contador regresivo de inactividad (visible en cuenta regresiva al bajar de 25 min) */}
         <div className="flex items-center gap-2">
           <div
             className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ${
@@ -51,12 +51,17 @@ export default function Encabezado() {
             }`}
           >
             <Clock className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Expira por inactividad en</span>
-            <span className="font-mono font-bold tracking-wider">
-              {formatearTiempo(tiempoRestante)}
-            </span>
+            {tiempoRestante > 25 * 60 ? (
+              <span>Sesión activa (límite 30 min)</span>
+            ) : (
+              <>
+                <span className="hidden sm:inline">Expira por inactividad en</span>
+                <span className="font-mono font-bold tracking-wider">
+                  {formatearTiempo(tiempoRestante)}
+                </span>
+              </>
+            )}
           </div>
-
         </div>
 
         {/* Separador vertical */}
