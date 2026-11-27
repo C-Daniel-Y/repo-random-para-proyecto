@@ -92,3 +92,15 @@
 
 
 .volver-pendientes { width:fit-content; }
+
+.bandeja-resumen { display:flex; align-items:center; justify-content:space-between; gap:1rem; list-style:none; }
+.bandeja-resumen::-webkit-details-marker { display:none; }
+.bandeja-resumen > span:first-child { display:flex; flex-wrap:wrap; align-items:center; gap:.65rem; }
+.bandeja-resumen strong { font-size:1.05rem; color:#193d56; }
+.bandeja-conteo { color:#385366; background:#eef4f7; padding:.2rem .55rem; border-radius:1rem; font-size:.77rem; font-weight:600; }
+.bandeja-indicacion { font-size:.8rem; color:#0f4c81; white-space:nowrap; }
+.bandeja-indicacion::after { content:' ▾'; }
+.bandeja[open] .bandeja-indicacion { font-size:0; }
+.bandeja[open] .bandeja-indicacion::after { content:'Ocultar pendientes ▴'; font-size:.8rem; }
+.bandeja-lista { max-height:28rem; overflow-y:auto; margin-top:.9rem; }
+.detalle-pendientes > summary { font-size:1.05rem; }

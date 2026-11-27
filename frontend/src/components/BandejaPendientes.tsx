@@ -35,10 +35,14 @@ export default function BandejaPendientes({ filas, periodo }: { filas: Indicador
   const ultimoCorte = mes > 6 && mes < 12 ? periodo.slice(0, 4) + '-06' : null;
   const fechaNombre = (fecha: string) => meses.find(m => m.valor === fecha)?.nombre ?? fecha;
 
-  return <section className="tarjeta bandeja" aria-labelledby="titulo-pendientes">
-    <div className="cab-tabla"><div><h2 id="titulo-pendientes">Pendientes del corte</h2>
-      <p>{acciones === 0 ? 'No hay acciones pendientes para los indicadores visibles.' :
-        `${acciones} ${acciones === 1 ? 'acción pendiente' : 'acciones pendientes'} para completar los datos.`}</p></div></div>
+  return <details className="tarjeta bandeja">
+    <summary className="bandeja-resumen">
+      <span><strong>Pendientes del corte</strong>
+        <span className="bandeja-conteo">{acciones === 0 ? 'Sin acciones pendientes' :
+          `${acciones} ${acciones === 1 ? 'acción pendiente' : 'acciones pendientes'}`}</span></span>
+      <span className="bandeja-indicacion" aria-hidden="true">Ver pendientes</span>
+    </summary>
+    <div className="bandeja-lista">
     {[...archivos.values()].sort((a, b) => a.periodo.localeCompare(b.periodo)).map(grupo =>
       <div className="pendiente-item" key={grupo.periodo}>
         <div><strong>Falta REM A de {fechaNombre(grupo.periodo)}</strong>
@@ -57,5 +61,6 @@ export default function BandejaPendientes({ filas, periodo }: { filas: Indicador
       <div><strong>Indicadores de Serie P</strong><p>Se calculan para los cortes de junio o diciembre. Consulte el corte disponible para ver sus resultados.</p></div>
       {ultimoCorte && <Link className="accion-pendiente" to={`/reportes?periodo=${ultimoCorte}`}>Ver corte de junio</Link>}
     </div>}
-  </section>;
+    </div>
+  </details>;
 }
